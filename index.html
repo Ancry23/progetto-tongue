@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Le ultime notizie di tecnologia da Hacker News, in un feed essenziale." />
+    <meta name="theme-color" content="#201a35" />
+    <title>Tongue — Ultime notizie tech</title>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="shell masthead-inner">
+        <a class="wordmark" href="./" aria-label="Tongue, pagina iniziale">tongue<span>.</span></a>
+        <a class="source" href="https://news.ycombinator.com/newest">Fonte <strong>Hacker News</strong></a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <div class="hero">
+        <div class="hero-art" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1>Ultime notizie tech<span>.</span></h1>
+          <p>Le novità da Hacker News, dieci alla volta.</p>
+        </div>
+      </div>
+
+      <section class="feed" aria-labelledby="feed-title">
+        <div class="feed-heading">
+          <h2 id="feed-title">Il feed</h2>
+          <p id="story-count" hidden></p>
+        </div>
+        <ul class="story-list" id="stories"></ul>
+        <div class="feed-actions">
+          <p id="feed-status" role="status" tabindex="-1">Caricamento delle notizie…</p>
+          <button type="button" id="load-more" aria-controls="stories" hidden>Load more</button>
+          <noscript>Attiva JavaScript per consultare le notizie.</noscript>
+        </div>
+      </section>
+    </main>
+
+    <footer class="shell footer">
+      <p>Tongue · Progetto JavaScript Advanced</p>
+    </footer>
+    <script type="module" src="/src/js/main.js"></script>
+  </body>
+</html>
