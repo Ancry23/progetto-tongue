@@ -67,5 +67,3 @@ Riferimenti per la verifica: [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
 ## Pubblicazione su GitHub Pages
 
 Il [workflow di pubblicazione](.github/workflows/deploy-pages.yml) esegue i test, genera la build statica con il percorso `/progetto-tongue/` e pubblica `dist/` su GitHub Pages quando cambia il codice su `main`.
-
-Per la consegna del corso, inserire nella presentazione PDF il link cliccabile al [repository GitHub](https://github.com/Ancry23/progetto-tongue).
