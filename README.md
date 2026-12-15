@@ -53,7 +53,7 @@ src/
     news-view.js         Rendering e stati dell’interfaccia
     saved-news.js        Archivio delle notizie salvate
 tests/
-netlify.toml
+.github/workflows/deploy-pages.yml
 ```
 
 ## Accessibilità
