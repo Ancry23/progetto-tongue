@@ -57,18 +57,21 @@ describe('Model', () => {
 
     expect(batch.stories).toEqual([
       {
+        id: 8,
         title: 'Senza URL',
         source: 'Discussione su Hacker News',
         url: 'https://news.ycombinator.com/item?id=8',
         date: new Date('2025-01-01T00:00:00Z'),
       },
       {
+        id: 7,
         title: 'URL non valido',
         source: 'Discussione su Hacker News',
         url: 'https://news.ycombinator.com/item?id=7',
         date: null,
       },
       {
+        id: 2,
         title: 'Notizia 2',
         source: 'example.com',
         url: 'https://example.com/2',
@@ -108,5 +111,97 @@ describe('Model', () => {
     expect(await model.loadNextBatch()).toEqual({ stories: [], failedCount: 0, hasMore: false });
     expect(api.getStoryIds).toHaveBeenCalledTimes(2);
     expect(api.getStory).not.toHaveBeenCalled();
+  });
+});
+
+describe('Aggiornamento del feed', () => {
+  it('carica le novità in blocchi senza duplicati e mantiene la paginazione originale', async () => {
+    const original = Array.from({ length: 14 }, (_, index) => 100 - index);
+    const latest = Array.from({ length: 13 }, (_, index) => 113 - index);
+    const api = createApi(original);
+    api.getStoryIds.mockResolvedValueOnce(original).mockResolvedValue([...latest, ...original, 70]);
+    const model = createNewsModel(api);
+
+    await model.loadNextBatch();
+
+    const first = await model.refresh();
+    expect(first.stories.map(({ id }) => id)).toEqual(latest.slice(0, 10));
+    expect(first.recentStoryIds).toEqual(latest.slice(0, 10));
+    expect(first.hasPending).toBe(true);
+
+    const older = await model.loadNextBatch();
+    expect(older.stories.map(({ id }) => id)).toEqual(original.slice(10));
+    expect(older.hasMore).toBe(false);
+    expect(api.getStoryIds).toHaveBeenCalledTimes(2);
+
+    const last = await model.refresh();
+    expect(last.stories.map(({ id }) => id)).toEqual(latest.slice(10));
+    expect(last.recentStoryIds).toEqual(latest);
+    expect(last.hasPending).toBe(false);
+
+    expect(await model.refresh()).toEqual({
+      stories: [],
+      failedCount: 0,
+      recentStoryIds: latest,
+      hasPending: false,
+    });
+    expect(api.getStory.mock.calls).toEqual([
+      ...original.slice(0, 10),
+      ...latest.slice(0, 10),
+      ...original.slice(10),
+      ...latest.slice(10),
+    ].map((id) => [id]));
+  });
+
+  it('ritenta i dettagli falliti e ricostruisce l’ordine senza ripetere i risultati già disponibili', async () => {
+    const api = createApi([5, 4]);
+    api.getStoryIds
+      .mockResolvedValueOnce([5, 4])
+      .mockResolvedValueOnce([8, 8, 7, 6, 5, 4])
+      .mockResolvedValue([9, 8, 7, 6, 5, 4]);
+    const model = createNewsModel(api);
+
+    await model.loadNextBatch();
+    api.getStory.mockRejectedValueOnce(new Error('Rete')).mockResolvedValueOnce(null);
+
+    const first = await model.refresh();
+    expect(first.stories.map(({ id }) => id)).toEqual([6]);
+    expect(first.failedCount).toBe(1);
+    expect(first.recentStoryIds).toEqual([6]);
+    expect(first.hasPending).toBe(true);
+
+    const retry = await model.refresh();
+    expect(retry.stories.map(({ id }) => id)).toEqual([9, 8]);
+    expect(retry.recentStoryIds).toEqual([9, 8, 6]);
+    expect(retry.hasPending).toBe(false);
+    expect(api.getStory.mock.calls).toEqual([[5], [4], [8], [7], [6], [9], [8]]);
+  });
+
+  it('conserva i tentativi in sospeso e permette di caricare altre novità dopo un blocco fallito', async () => {
+    const original = [1];
+    const latest = Array.from({ length: 11 }, (_, index) => 12 - index);
+    const api = createApi(original);
+    api.getStoryIds.mockResolvedValueOnce(original).mockResolvedValue([...latest, ...original]);
+    const model = createNewsModel(api);
+
+    await model.loadNextBatch();
+    for (let index = 0; index < 10; index++) {
+      api.getStory.mockRejectedValueOnce(new Error('Rete'));
+    }
+
+    expect(await model.refresh()).toEqual({
+      stories: [],
+      failedCount: 10,
+      recentStoryIds: [],
+      hasPending: true,
+    });
+
+    api.getStoryIds.mockRejectedValueOnce(new Error('Feed non disponibile'));
+    await expect(model.refresh()).rejects.toThrow('Feed non disponibile');
+
+    const retry = await model.refresh();
+    expect(retry.recentStoryIds).toEqual(latest.slice(0, 9).concat(latest.at(-1)));
+    expect(retry.hasPending).toBe(true);
+    expect((await model.refresh()).recentStoryIds).toEqual(latest);
   });
 });

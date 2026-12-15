@@ -1,13 +1,15 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="it">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Le ultime notizie di tecnologia da Hacker News, in un feed essenziale." />
-    <meta name="theme-color" content="#201a35" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Le ultime notizie di tecnologia da Hacker News, in un feed essenziale.">
+    <meta name="theme-color" content="#375054">
+    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon.png">
     <title>Tongue — Ultime notizie tech</title>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Vai alle notizie</a>
     <header class="masthead">
       <div class="shell masthead-inner">
         <a class="wordmark" href="./" aria-label="Tongue, pagina iniziale">tongue<span>.</span></a>
@@ -15,24 +17,43 @@
       </div>
     </header>
 
-    <main class="shell">
-      <div class="hero">
-        <div class="hero-art" aria-hidden="true"></div>
-        <div class="hero-copy">
-          <h1>Ultime notizie tech<span>.</span></h1>
-          <p>Le novità da Hacker News, dieci alla volta.</p>
-        </div>
-      </div>
-
+    <main class="shell" id="main-content" tabindex="-1">
       <section class="feed" aria-labelledby="feed-title">
-        <div class="feed-heading">
-          <h2 id="feed-title">Il feed</h2>
-          <p id="story-count" hidden></p>
+        <div class="feed-header">
+          <div class="feed-heading">
+            <h1 id="feed-title">Ultime notizie tech</h1>
+            <div class="feed-toolbar">
+              <div class="feed-switch" id="feed-switch" role="group" aria-label="Vista delle notizie" hidden>
+                <button type="button" aria-pressed="true" aria-controls="stories" id="show-feed">Tutte</button>
+                <button type="button" aria-pressed="false" aria-controls="saved-stories" id="show-saved">Salvate</button>
+              </div>
+              <button type="button" class="refresh-button" id="refresh-feed" aria-controls="stories" hidden>Aggiorna feed</button>
+            </div>
+          </div>
+          <div class="feed-summary">
+            <p id="story-count" hidden></p>
+            <p class="feed-feedback" id="feed-feedback" role="status"></p>
+            <p class="feed-feedback" id="saved-feedback" role="status"></p>
+            <button type="button" id="undo-save" hidden>Annulla</button>
+          </div>
         </div>
-        <ul class="story-list" id="stories"></ul>
-        <div class="feed-actions">
-          <p id="feed-status" role="status" tabindex="-1">Caricamento delle notizie…</p>
-          <button type="button" id="load-more" aria-controls="stories" hidden>Load more</button>
+        <!-- Mantiene la semantica della lista nei browser che la rimuovono senza marcatori. -->
+        <ul class="story-list" id="stories" role="list" hidden></ul>
+        <ul class="story-list" id="saved-stories" role="list" hidden></ul>
+        <p class="saved-empty" id="saved-empty" hidden>Usa «Leggi dopo» per ritrovare qui le notizie che vuoi leggere.</p>
+        <template id="story-row">
+          <li class="story">
+            <span class="story-date">Data non disponibile</span>
+            <div class="story-content">
+              <h2 class="story-title"><a class="story-link">Titolo non disponibile</a></h2>
+              <p class="story-source"></p>
+            </div>
+            <button type="button" class="story-save">Leggi dopo</button>
+          </li>
+        </template>
+        <div class="feed-actions" id="feed-actions">
+          <p id="feed-status" role="status" tabindex="-1"></p>
+          <button type="button" id="load-more" lang="en" aria-controls="stories" hidden>Load more</button>
           <noscript>Attiva JavaScript per consultare le notizie.</noscript>
         </div>
       </section>

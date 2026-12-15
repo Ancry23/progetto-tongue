@@ -24,6 +24,7 @@ function normalizeStory(item, id) {
   const date = new Date(item.time * 1000);
 
   return {
+    id,
     title,
     url: articleUrl?.href ?? `https://news.ycombinator.com/item?id=${id}`,
     source: articleUrl?.hostname ?? 'Discussione su Hacker News',
@@ -34,28 +35,74 @@ function normalizeStory(item, id) {
 export function createNewsModel(api) {
   let ids;
   let nextIndex = 0;
+  const knownIds = new Set();
+  const recentIds = [];
+  const visibleRecentIds = new Set();
+  let pendingIds = [];
+
+  async function loadDetails(itemIds) {
+    const results = await Promise.allSettled(itemIds.map((id) => api.getStory(id)));
+    const stories = [];
+    const failedIds = [];
+
+    for (const [index, result] of results.entries()) {
+      const id = itemIds[index];
+      if (result.status === 'rejected') {
+        failedIds.push(id);
+        continue;
+      }
+
+      const story = normalizeStory(result.value, id);
+      if (story) stories.push(story);
+    }
+
+    return { stories, failedIds };
+  }
 
   async function loadNextBatch() {
-    // Conserva l'ordine originale del feed per tutti i caricamenti.
-    ids ??= await api.getStoryIds();
+    // Load more continua a usare la lista originale anche dopo gli aggiornamenti.
+    if (!ids) {
+      for (const id of await api.getStoryIds()) knownIds.add(id);
+      ids = [...knownIds];
+    }
+
     const batch = ids.slice(nextIndex, nextIndex + BATCH_SIZE);
-    const results = await Promise.allSettled(batch.map((id) => api.getStory(id)));
-    const failedCount = results.filter((result) => result.status === 'rejected').length;
+    const { stories, failedIds } = await loadDetails(batch);
+    const failedCount = failedIds.length;
 
     if (failedCount > 0 && failedCount === batch.length) {
       throw new Error('Tutte le richieste di dettaglio del blocco sono fallite.');
     }
-
-    const stories = results.flatMap((result, index) => {
-      if (result.status === 'rejected') return [];
-      const story = normalizeStory(result.value, batch[index]);
-      return story ? [story] : [];
-    });
 
     // In caso di errore totale il cursore resta fermo e permette di riprovare.
     nextIndex += batch.length;
     return { stories, failedCount, hasMore: nextIndex < ids.length };
   }
 
-  return { loadNextBatch };
+  async function refresh() {
+    const latestIds = await api.getStoryIds();
+    // Il feed è ordinato per recenza. Gli ID in coda alla lista servono alla paginazione.
+    const firstKnownIndex = latestIds.findIndex((id) => knownIds.has(id));
+    const newestIds = firstKnownIndex < 0 ? latestIds : latestIds.slice(0, firstKnownIndex);
+    const newIds = [...new Set(newestIds)];
+
+    for (const id of newIds) knownIds.add(id);
+    recentIds.unshift(...newIds);
+    pendingIds.unshift(...newIds);
+
+    const batch = pendingIds.slice(0, BATCH_SIZE);
+    const { stories, failedIds } = await loadDetails(batch);
+    // Ritenta le richieste fallite dopo gli ID che aspettano il primo tentativo.
+    pendingIds = [...pendingIds.slice(batch.length), ...failedIds];
+    for (const story of stories) visibleRecentIds.add(story.id);
+
+    return {
+      stories,
+      failedCount: failedIds.length,
+      recentStoryIds: recentIds.filter((id) => visibleRecentIds.has(id)),
+      hasPending: pendingIds.length > 0,
+    };
+  }
+
+  return { loadNextBatch, refresh };
 }
