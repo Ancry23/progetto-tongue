@@ -2,7 +2,7 @@
 
 Tongue è un piccolo aggregatore di notizie tech per il corso JavaScript Advanced. Mostra titolo, link, data e ora di pubblicazione delle ultime notizie di [Hacker News](https://news.ycombinator.com/newest), mantenendo l’ordine del feed originale. L’interfaccia è in italiano e i titoli sono quelli forniti dalla fonte.
 
-**Demo online** — In attesa di pubblicazione. La configurazione per Netlify è inclusa.
+**Demo online** — [Prova Tongue](https://ancry23.github.io/progetto-tongue/)
 
 ## Avvio locale
 
@@ -64,8 +64,8 @@ La direzione grafica è descritta in [DESIGN.md](DESIGN.md). Chivo è servito da
 
 Riferimenti per la verifica: [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
 
-## Predisposizione alla pubblicazione
+## Pubblicazione su GitHub Pages
 
-La build è statica e non servono chiavi API. Una volta pubblicato il repository GitHub, è possibile importarlo in Netlify. Il file `netlify.toml` indica a Netlify di usare Node.js 22, eseguire `npm run build` e pubblicare `dist/`. Vedi la [guida Vite su Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/).
+Il [workflow di pubblicazione](.github/workflows/deploy-pages.yml) esegue i test, genera la build statica con il percorso `/progetto-tongue/` e pubblica `dist/` su GitHub Pages quando cambia il codice su `main`.
 
-Per la consegna del corso serviranno l’URL della demo qui nel README e una presentazione PDF con il link cliccabile al repository GitHub.
+Per la consegna del corso, inserire nella presentazione PDF il link cliccabile al [repository GitHub](https://github.com/Ancry23/progetto-tongue).
